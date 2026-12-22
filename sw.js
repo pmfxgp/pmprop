@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pm-prop-pwa-v8';
+const CACHE_NAME = 'pm-prop-pwa-v9';
 const APP_SHELL = [
   './',
   './index.html',
