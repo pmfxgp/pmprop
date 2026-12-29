@@ -2923,11 +2923,6 @@ style="border-top: 1px dashed var(--border); color: var(--sky);">
 </button>
 </div>
 <div class="grid grid-cols-3 gap-1.5 w-full">
-<button type="button" onclick="toggleArchivedAccountsView()" id="archivedListBtn" class="pill-toggle w-full justify-center !h-[38px] !px-2 !text-[11px] whitespace-nowrap" title="نمایش چالش‌های پاس‌شده (بایگانی)">
-<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="m9.5 14 2 2 3.5-3.5"/></svg>
-<span>بایگانی</span>
-<span id="archivedCountPill" class="view-btn-count ltr-num">0</span>
-</button>
 <button type="button" onclick="toggleFrozenAccountsView()" id="frozenListBtn" class="pill-toggle w-full justify-center !h-[38px] !px-2 !text-[11px] whitespace-nowrap" title="حساب‌های فریز شده در انتظار برداشت">
 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>
 <span>فریزها</span>
@@ -2936,6 +2931,11 @@ style="border-top: 1px dashed var(--border); color: var(--sky);">
 <button type="button" onclick="toggleOnlyTradedFilter()" id="onlyTradedBtn" class="pill-toggle w-full justify-center !h-[38px] !px-2 !text-[11px] whitespace-nowrap">
 <span id="onlyTradedIndicator" class="w-2 h-2 rounded-full transition-colors" style="background: var(--border-strong);"></span>
 <span>ترید‌شده‌ها</span>
+</button>
+<button type="button" onclick="toggleArchivedAccountsView()" id="archivedListBtn" class="pill-toggle w-full justify-center !h-[38px] !px-2 !text-[11px] whitespace-nowrap" title="نمایش چالش‌های پاس‌شده (بایگانی)">
+<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="m9.5 14 2 2 3.5-3.5"/></svg>
+<span>بایگانی</span>
+<span id="archivedCountPill" class="view-btn-count ltr-num">0</span>
 </button>
 </div>
 <button type="button" onclick="clearPayoutDateFilter()" id="payoutFilterPill" class="pill-toggle active w-full justify-center hidden" title="حذف فیلتر تاریخ برداشت">
@@ -3983,7 +3983,7 @@ let onlyTraded = false;
 let onlyUntraded = false;
 let showFrozenOnly = false;
 let showArchivedOnly = false;
-let frozenSubFilter = 'all'; // 'all' | 'payout'
+let frozenSubFilter = 'pending'; // 'pending' | 'payout' | 'all'
 let payoutDateFilter = ''; // '' | 'YYYY-MM-DD' | '__undated__'
 let pctRangeFilter = null;
 let currentFirmFilter = 'all'; // null | -10 | -5 | 0 | 5 | 10
@@ -5069,11 +5069,12 @@ function syncFloatingBottomNav() {
   const candleBtn = document.getElementById('fbmCandleBtn');
   if (candleBtn) candleBtn.classList.toggle('is-filtering', onlyUntraded);
 
+  const frzPendingCnt = frozenAccounts.filter(a => a.frozenReason !== 'payout').length;
   const frzBadge = document.getElementById('fbmFrozenCount');
   if (frzBadge) {
-    frzBadge.textContent = toFaDigits(frozenAccounts.length);
+    frzBadge.textContent = toFaDigits(frzPendingCnt);
     frzBadge.classList.remove('hidden');
-    frzBadge.style.opacity = frozenAccounts.length === 0 ? '0.55' : '1';
+    frzBadge.style.opacity = frzPendingCnt === 0 ? '0.55' : '1';
   }
   const calcOpen = !document.getElementById('calcAppOverlay')?.classList.contains('hidden');
   document.getElementById('fbmHomeBtn')?.classList.toggle('active', !showFrozenOnly && !showArchivedOnly && !anOpen && !calcOpen);
@@ -9566,7 +9567,7 @@ changed = true;
 return changed;
 }
 function updateFrozenBadgeUI() {
-const cnt = frozenAccounts.length;
+const cnt = frozenAccounts.filter(a => a.frozenReason !== 'payout').length;
 const pill = document.getElementById('frozenCountPill');
 const btn = document.getElementById('frozenListBtn');
 if (pill) {
@@ -9581,13 +9582,13 @@ btn.style.color = showFrozenOnly ? 'var(--primary-ink)' : (cnt > 0 ? 'var(--prim
 btn.style.borderColor = showFrozenOnly ? 'var(--primary)' : (cnt > 0 ? 'var(--primary-ring)' : 'var(--border)');
 }
 const anBadge = document.getElementById('anFrozenCountBadge');
-if (anBadge) anBadge.textContent = cnt;
+if (anBadge) anBadge.textContent = frozenAccounts.length;
 }
 function toggleFrozenAccountsView(forceState) {
 showFrozenOnly = typeof forceState === 'boolean' ? forceState : !showFrozenOnly;
 if (showFrozenOnly) {
   showArchivedOnly = false;
-  frozenSubFilter = 'all';
+  frozenSubFilter = 'pending';
   if (typeof closeAnalyticsModal === 'function') closeAnalyticsModal();
   if (typeof closeAccountChartModal === 'function') closeAccountChartModal();
 }
@@ -9777,7 +9778,7 @@ container.className = '';
 container.innerHTML = headerBar + `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">${cardsHTML}</div>`;
 }
 function setFrozenSubFilter(mode) {
-frozenSubFilter = mode === 'payout' ? 'payout' : 'all';
+frozenSubFilter = (mode === 'payout' || mode === 'all') ? mode : 'pending';
 renderAccounts();
 }
 function getSortedFrozenAccounts() {
@@ -9785,6 +9786,7 @@ const q = normalizeDigits(searchQuery).trim().toLowerCase();
 return frozenAccounts
 .filter(acc => {
 if (currentFirmFilter !== 'all' && (acc.firm || 'پراپکو') !== currentFirmFilter) return false;
+if (frozenSubFilter === 'pending' && acc.frozenReason === 'payout') return false;
 if (frozenSubFilter === 'payout' && acc.frozenReason !== 'payout') return false;
 if (q) {
 const hay = normalizeDigits(`${acc.name} ${acc.phase} ${acc.size} ${acc.firm || ''}`).toLowerCase();
@@ -9814,19 +9816,23 @@ const headerBar = `
 <div class="min-w-0">
 <div class="text-xs font-extrabold text-ink flex items-center gap-2 flex-wrap">
 <span>حساب‌های فریز شده و برداشت شده</span>
-<span class="badge-primary text-[10.5px] font-extrabold px-2 py-0.5 rounded-full ltr-num">${toFaDigits(totalFrozen)} حساب</span>
+<span class="badge-primary text-[10.5px] font-extrabold px-2 py-0.5 rounded-full ltr-num">${toFaDigits(normalFrozenCnt)} در انتظار</span>
 </div>
-<div class="text-[10.5px] font-bold text-muted-c">فریز عادی: ${toFaDigits(normalFrozenCnt)} · برداشت شده: ${toFaDigits(payoutFrozenCnt)} · نمایش فعلی: ${toFaDigits(sorted.length)}</div>
+<div class="text-[10.5px] font-bold text-muted-c">در انتظار برداشت: ${toFaDigits(normalFrozenCnt)} · برداشت شده: ${toFaDigits(payoutFrozenCnt)} · کل: ${toFaDigits(totalFrozen)}</div>
 </div>
 </div>
 <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
-<button type="button" onclick="setFrozenSubFilter('all')" class="h-7 px-2.5 rounded-lg text-[11px] font-extrabold cursor-pointer transition-all"
-style="background: ${frozenSubFilter === 'all' ? 'var(--primary)' : 'var(--surface)'}; color: ${frozenSubFilter === 'all' ? 'var(--primary-ink)' : 'var(--ink-secondary)'}; border: 1px solid var(--border);">
-همه فریزها (${toFaDigits(totalFrozen)})
+<button type="button" onclick="setFrozenSubFilter('pending')" class="h-7 px-2.5 rounded-lg text-[11px] font-extrabold cursor-pointer transition-all"
+style="background: ${frozenSubFilter === 'pending' ? 'var(--warn)' : 'var(--surface)'}; color: ${frozenSubFilter === 'pending' ? '#14110A' : 'var(--warn)'}; border: 1px solid rgba(217,119,6,0.45);">
+در انتظار برداشت (${toFaDigits(normalFrozenCnt)})
 </button>
 <button type="button" onclick="setFrozenSubFilter('payout')" class="h-7 px-2.5 rounded-lg text-[11px] font-extrabold cursor-pointer transition-all"
 style="background: ${frozenSubFilter === 'payout' ? 'var(--good)' : 'var(--surface)'}; color: ${frozenSubFilter === 'payout' ? '#ffffff' : 'var(--good)'}; border: 1px solid var(--good-ring);">
 برداشت شده‌ها (${toFaDigits(payoutFrozenCnt)})
+</button>
+<button type="button" onclick="setFrozenSubFilter('all')" class="h-7 px-2.5 rounded-lg text-[11px] font-extrabold cursor-pointer transition-all"
+style="background: ${frozenSubFilter === 'all' ? 'var(--primary)' : 'var(--surface)'}; color: ${frozenSubFilter === 'all' ? 'var(--primary-ink)' : 'var(--ink-secondary)'}; border: 1px solid var(--border);">
+همه (${toFaDigits(totalFrozen)})
 </button>
 <button type="button" onclick="toggleFrozenAccountsView(false)" class="h-7 px-2.5 rounded-lg text-[11px] font-extrabold cursor-pointer"
 style="background: var(--surface); color: var(--ink); border: 1px solid var(--border);">
@@ -9839,8 +9845,8 @@ if (sorted.length === 0) {
 container.className = '';
 container.innerHTML = headerBar + `
 <div class="rounded-2xl p-10 text-center" style="background: var(--surface); border: 1.5px dashed var(--border-strong);">
-<p class="text-sm font-extrabold text-ink mb-1">${frozenSubFilter === 'payout' ? 'هنوز حساب برداشت‌شده‌ای در این لیست نیست' : 'هیچ حساب فریز شده‌ای وجود ندارد'}</p>
-<p class="text-xs text-muted-c mb-4">هر حسابی که فریز کنید یا تایید برداشت بزنید، با تمام جزئیات و گیج‌هایش اینجا نگهداری می‌شود.</p>
+<p class="text-sm font-extrabold text-ink mb-1">${frozenSubFilter === 'payout' ? 'هنوز حساب برداشت‌شده‌ای در این لیست نیست' : frozenSubFilter === 'pending' ? 'هیچ حسابی در انتظار برداشت نیست' : 'هیچ حساب فریز شده‌ای وجود ندارد'}</p>
+<p class="text-xs text-muted-c mb-4">حساب‌های در انتظار برداشت در تب اول نمایش داده می‌شوند و حساب‌های برداشت‌شده در تب دوم.</p>
 <button type="button" onclick="toggleFrozenAccountsView(false)" class="btn-primary">نمایش حساب‌های فعال</button>
 </div>
 `;
