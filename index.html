@@ -2922,15 +2922,20 @@ style="border-top: 1px dashed var(--border); color: var(--sky);">
 <span id="count-challenge" class="view-btn-count ltr-num">3</span>
 </button>
 </div>
-<div class="grid grid-cols-2 gap-2 w-full">
-<button type="button" onclick="toggleFrozenAccountsView()" id="frozenListBtn" class="pill-toggle w-full justify-center !h-[38px] !px-3 !text-xs whitespace-nowrap" title="نمایش حساب‌های فریز شده و برداشت شده در لیست">
-<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>
-<span>فریز شده‌ها</span>
+<div class="grid grid-cols-3 gap-1.5 w-full">
+<button type="button" onclick="toggleArchivedAccountsView()" id="archivedListBtn" class="pill-toggle w-full justify-center !h-[38px] !px-2 !text-[11px] whitespace-nowrap" title="نمایش چالش‌های پاس‌شده (بایگانی)">
+<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="m9.5 14 2 2 3.5-3.5"/></svg>
+<span>بایگانی</span>
+<span id="archivedCountPill" class="view-btn-count ltr-num">0</span>
+</button>
+<button type="button" onclick="toggleFrozenAccountsView()" id="frozenListBtn" class="pill-toggle w-full justify-center !h-[38px] !px-2 !text-[11px] whitespace-nowrap" title="حساب‌های فریز شده در انتظار برداشت">
+<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>
+<span>فریزها</span>
 <span id="frozenCountPill" class="view-btn-count ltr-num">0</span>
 </button>
-<button type="button" onclick="toggleOnlyTradedFilter()" id="onlyTradedBtn" class="pill-toggle w-full justify-center !h-[38px] !px-3 !text-xs whitespace-nowrap">
+<button type="button" onclick="toggleOnlyTradedFilter()" id="onlyTradedBtn" class="pill-toggle w-full justify-center !h-[38px] !px-2 !text-[11px] whitespace-nowrap">
 <span id="onlyTradedIndicator" class="w-2 h-2 rounded-full transition-colors" style="background: var(--border-strong);"></span>
-<span>فقط ترید شده‌ها</span>
+<span>ترید‌شده‌ها</span>
 </button>
 </div>
 <button type="button" onclick="clearPayoutDateFilter()" id="payoutFilterPill" class="pill-toggle active w-full justify-center hidden" title="حذف فیلتر تاریخ برداشت">
@@ -3955,6 +3960,7 @@ const HISTORY_KEY = 'propJournal_history_v3';
 const PAYOUTS_KEY = 'propJournal_payouts_v3';
 const FAILED_KEY = 'propJournal_failed_v3';
 const FROZEN_KEY = 'propJournal_frozen_v3';
+const ARCHIVED_KEY = 'propJournal_archived_v1';
 const DEPOSITS_KEY = 'propJournal_deposits_v3';
 const THEME_KEY = 'propTrackerTheme_v1';
 const VIEW_KEY = 'propJournal_view_v3';
@@ -3964,6 +3970,7 @@ let historyData = {};
 let payoutHistory = [];
 let failedAccounts = [];
 let frozenAccounts = [];
+let archivedAccounts = [];
 let depositHistory = [];
 let analyticsMainTab = 'analytics';
 let cashflowChartInstance = null;
@@ -3975,6 +3982,7 @@ let currentFilter = 'all';
 let onlyTraded = false;
 let onlyUntraded = false;
 let showFrozenOnly = false;
+let showArchivedOnly = false;
 let frozenSubFilter = 'all'; // 'all' | 'payout'
 let payoutDateFilter = ''; // '' | 'YYYY-MM-DD' | '__undated__'
 let pctRangeFilter = null;
@@ -4386,6 +4394,15 @@ if (frozenAccounts.length > 0 && accounts.length > 0) {
 const frzIds = new Set(frozenAccounts.map(f => String(f.id)));
 accounts = accounts.filter(a => !frzIds.has(String(a.id)));
 }
+try {
+const rawArc = localStorage.getItem(ARCHIVED_KEY);
+archivedAccounts = rawArc ? JSON.parse(rawArc) : [];
+if (!Array.isArray(archivedAccounts)) archivedAccounts = [];
+} catch (_) { archivedAccounts = []; }
+if (archivedAccounts.length > 0 && accounts.length > 0) {
+const arcIds = new Set(archivedAccounts.map(a => String(a.id)));
+accounts = accounts.filter(a => !arcIds.has(String(a.id)));
+}
 syncFailedDepositsFromFailedAccounts();
 saveAllData(true);
 }
@@ -4405,6 +4422,7 @@ localStorage.setItem(PAYOUTS_KEY, JSON.stringify(payoutHistory));
 localStorage.setItem(FAILED_KEY, JSON.stringify(failedAccounts));
 localStorage.setItem(DEPOSITS_KEY, JSON.stringify(depositHistory));
 localStorage.setItem(FROZEN_KEY, JSON.stringify(frozenAccounts));
+localStorage.setItem(ARCHIVED_KEY, JSON.stringify(archivedAccounts));
 if (!skipCloudTrigger) localStorage.setItem(UPDATED_AT_KEY, nowIso);
 } catch (_) {}
 if (!skipCloudTrigger && typeof scheduleDropboxAutoSync === 'function') {
@@ -5058,7 +5076,7 @@ function syncFloatingBottomNav() {
     frzBadge.style.opacity = frozenAccounts.length === 0 ? '0.55' : '1';
   }
   const calcOpen = !document.getElementById('calcAppOverlay')?.classList.contains('hidden');
-  document.getElementById('fbmHomeBtn')?.classList.toggle('active', !showFrozenOnly && !anOpen && !calcOpen);
+  document.getElementById('fbmHomeBtn')?.classList.toggle('active', !showFrozenOnly && !showArchivedOnly && !anOpen && !calcOpen);
   document.getElementById('fbmFrozenBtn')?.classList.toggle('active', showFrozenOnly && !calcOpen);
   document.getElementById('fbmCalcBtn')?.classList.toggle('active', calcOpen);
 
@@ -5071,12 +5089,14 @@ function fbmGoDashboard() {
   closeAnalyticsModal();
   closeAccountChartModal();
   if (showFrozenOnly) toggleFrozenAccountsView(false);
+  if (showArchivedOnly) toggleArchivedAccountsView(false);
   window.scrollTo({ top: 0, behavior: 'smooth' });
   syncFloatingBottomNav();
 }
 
 function fbmToggleUntraded() {
   if (showFrozenOnly) toggleFrozenAccountsView(false);
+  if (showArchivedOnly) toggleArchivedAccountsView(false);
   setTradeStatusQuickFilter(onlyUntraded ? 'all' : 'untraded');
   document.getElementById('accountsContainer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   syncFloatingBottomNav();
@@ -5490,7 +5510,12 @@ return (indexMap.get(a.id) ?? 0) - (indexMap.get(b.id) ?? 0);
 });
 }
 function renderAccounts() {
+if (typeof updateArchivedBadgeUI === 'function') updateArchivedBadgeUI();
 const container = document.getElementById('accountsContainer');
+if (showArchivedOnly) {
+renderArchivedGridView(container);
+return;
+}
 if (showFrozenOnly) {
 renderFrozenGridView(container);
 return;
@@ -5715,7 +5740,12 @@ class="flex-1 h-8 px-2 rounded-xl badge-good text-[11px] font-extrabold flex ite
 style="border: 1px solid var(--good-ring);">
 <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
 <span>برداشت سود</span>
-</button>` : ''}
+</button>` : `<button type="button" onclick="openConfirmModal('archive', ${acc.id})"
+class="flex-1 h-8 px-2 rounded-xl badge-good text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer hover:opacity-90 transition-opacity whitespace-nowrap"
+style="border: 1px solid var(--good-ring);">
+<svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="m9.5 14 2 2 3.5-3.5"/></svg>
+<span>پاس شد (بایگانی)</span>
+</button>`}
 <button type="button" onclick="openConfirmModal('freeze', ${acc.id})"
 class="flex-1 h-8 px-2 rounded-xl badge-sky text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer hover:opacity-90 transition-opacity whitespace-nowrap"
 style="border: 1px solid rgba(2, 132, 199, 0.30);">
@@ -6059,7 +6089,9 @@ renderAccounts();
 }
 function setFilter(type) {
 showFrozenOnly = false;
+showArchivedOnly = false;
 updateFrozenBadgeUI();
+updateArchivedBadgeUI();
 syncFloatingBottomNav();
 currentFilter = type;
 ['all', 'real', 'challenge'].forEach(t => {
@@ -6092,7 +6124,9 @@ renderAccounts();
 }
 function toggleOnlyTradedFilter() {
 showFrozenOnly = false;
+showArchivedOnly = false;
 updateFrozenBadgeUI();
+updateArchivedBadgeUI();
 syncFloatingBottomNav();
 onlyUntraded = false;
 const qUn = document.getElementById('qstat-untraded');
@@ -6496,7 +6530,8 @@ function buildUnifiedBackupPayload(extra = {}) {
     payoutHistory,
     failedAccounts,
     depositHistory,
-    frozenAccounts
+    frozenAccounts,
+    archivedAccounts
   };
   const propState = getPropAppStoredState();
   if (propState) {
@@ -6553,6 +6588,7 @@ function handleImportBackupJSON(e) {
       if (Array.isArray(parsed.failedAccounts)) failedAccounts = parsed.failedAccounts;
       if (Array.isArray(parsed.depositHistory)) depositHistory = parsed.depositHistory;
       if (Array.isArray(parsed.frozenAccounts)) frozenAccounts = parsed.frozenAccounts;
+      if (Array.isArray(parsed.archivedAccounts)) archivedAccounts = parsed.archivedAccounts;
       const restoredProp = parsed.propAppState ? applyPropAppStoredState(parsed.propAppState) : false;
       if (parsed.calcAppState) applyCalcAppStoredState(parsed.calcAppState);
       if (parsed.shellState) applyShellStoredState(parsed.shellState);
@@ -6587,7 +6623,8 @@ historyData: JSON.parse(JSON.stringify(historyData)),
 payoutHistory: JSON.parse(JSON.stringify(payoutHistory)),
 failedAccounts: JSON.parse(JSON.stringify(failedAccounts)),
 depositHistory: JSON.parse(JSON.stringify(depositHistory)),
-frozenAccounts: JSON.parse(JSON.stringify(frozenAccounts))
+frozenAccounts: JSON.parse(JSON.stringify(frozenAccounts)),
+archivedAccounts: JSON.parse(JSON.stringify(archivedAccounts))
 };
 }
 function openConfirmModal(action, targetId = null) {
@@ -6643,10 +6680,19 @@ btn.textContent = 'تایید فیلد شدن';
 }
 iconBox.className = 'w-10 h-10 rounded-xl badge-bad grid place-items-center shrink-0';
 iconBox.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
+} else if (action === 'archive') {
+const acc = accounts.find(a => a.id === targetId);
+const g = acc ? computeGaugeMetrics(acc) : null;
+const bal = g ? g.liveBalance : (acc ? parseAccountSize(acc.size) : 0);
+titleEl.textContent = 'پاس شدن چالش و انتقال به بایگانی';
+msgEl.textContent = `چالش «${acc ? acc.name : ''}» با بالانس ${formatBalance(bal)} به‌عنوان پاس‌شده در بخش مستقل «بایگانی» ثبت می‌شود و از حساب‌های فعال و ماشین‌حساب خارج می‌گردد. (فریز شده‌ها مخصوص حساب‌های در انتظار برداشت باقی می‌ماند.)`;
+iconBox.className = 'w-10 h-10 rounded-xl badge-good grid place-items-center shrink-0';
+iconBox.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="m9.5 14 2 2 3.5-3.5"/></svg>';
+btn.textContent = 'تایید و بایگانی';
 } else if (action === 'freeze') {
 const acc = accounts.find(a => a.id === targetId);
 const bal = acc ? parseAccountSize(acc.size) : 0;
-titleEl.textContent = 'فریز کردن حساب';
+titleEl.textContent = 'فریز کردن حساب (در انتظار برداشت)';
 msgEl.textContent = `حساب «${acc ? acc.name : ''}» (${formatBalance(bal)}) از لیست حساب‌های فعال و محاسبات روزانه خارج شده و به لیست فریز شده‌ها منتقل می‌شود. هر زمان بخواهید می‌توانید دوباره فعالش کنید.`;
 iconBox.className = 'w-10 h-10 rounded-xl badge-sky grid place-items-center shrink-0';
 iconBox.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>';
@@ -6717,6 +6763,27 @@ if (onlyTraded || onlyUntraded) renderAccounts();
 showToast('وضعیت حساب به «بدون ترید» تغییر کرد.', true);
 } else if (pendingConfirm.action === 'failDeposit') {
 executeMarkDepositAsFailed(pendingConfirm.targetId);
+} else if (pendingConfirm.action === 'archive') {
+const acc = accounts.find(a => a.id === pendingConfirm.targetId);
+if (acc) {
+const g = computeGaugeMetrics(acc);
+const baseBal = parseAccountSize(acc.size);
+archivedAccounts.unshift({
+...acc,
+archivedDateKey: getTodayKey(),
+archivedAt: new Date().toISOString(),
+archivedReason: 'passed',
+finalBalance: g.liveBalance,
+finalProfitDollar: roundClean(g.liveBalance - baseBal, 2),
+finalProfitPct: baseBal > 0 ? roundClean(((g.liveBalance - baseBal) / baseBal) * 100, 2) : 0,
+tradedDays: g.cum.tradedDays
+});
+accounts = accounts.filter(a => a.id !== acc.id);
+saveAllData();
+renderAccounts();
+updateSummary();
+showToast(`چالش «${acc.name}» پاس شد و به «بایگانی» منتقل گردید.`, true);
+}
 } else if (pendingConfirm.action === 'freeze') {
 const acc = accounts.find(a => a.id === pendingConfirm.targetId);
 if (acc) {
@@ -6832,6 +6899,7 @@ if (Array.isArray(undoSnapshot.payoutHistory)) payoutHistory = undoSnapshot.payo
 if (Array.isArray(undoSnapshot.failedAccounts)) failedAccounts = undoSnapshot.failedAccounts;
 if (Array.isArray(undoSnapshot.depositHistory)) depositHistory = undoSnapshot.depositHistory;
 if (Array.isArray(undoSnapshot.frozenAccounts)) frozenAccounts = undoSnapshot.frozenAccounts;
+if (Array.isArray(undoSnapshot.archivedAccounts)) archivedAccounts = undoSnapshot.archivedAccounts;
 undoSnapshot = null;
 saveAllData();
 renderAccounts();
@@ -7404,6 +7472,7 @@ if (Array.isArray(cloudData.payoutHistory)) payoutHistory = cloudData.payoutHist
 if (Array.isArray(cloudData.failedAccounts)) failedAccounts = cloudData.failedAccounts;
 if (Array.isArray(cloudData.depositHistory)) depositHistory = cloudData.depositHistory;
 if (Array.isArray(cloudData.frozenAccounts)) frozenAccounts = cloudData.frozenAccounts;
+if (Array.isArray(cloudData.archivedAccounts)) archivedAccounts = cloudData.archivedAccounts;
 if (cloudData.propAppState) applyPropAppStoredState(cloudData.propAppState);
 if (cloudData.calcAppState) applyCalcAppStoredState(cloudData.calcAppState);
 if (cloudData.shellState) applyShellStoredState(cloudData.shellState);
@@ -7432,6 +7501,7 @@ if (Array.isArray(cloudData.payoutHistory)) payoutHistory = cloudData.payoutHist
 if (Array.isArray(cloudData.failedAccounts)) failedAccounts = cloudData.failedAccounts;
 if (Array.isArray(cloudData.depositHistory)) depositHistory = cloudData.depositHistory;
 if (Array.isArray(cloudData.frozenAccounts)) frozenAccounts = cloudData.frozenAccounts;
+if (Array.isArray(cloudData.archivedAccounts)) archivedAccounts = cloudData.archivedAccounts;
 setLocalUpdatedAt(cloudData.updatedAt || new Date().toISOString());
 saveAllData(true);
 renderAccounts();
@@ -9516,11 +9586,13 @@ if (anBadge) anBadge.textContent = cnt;
 function toggleFrozenAccountsView(forceState) {
 showFrozenOnly = typeof forceState === 'boolean' ? forceState : !showFrozenOnly;
 if (showFrozenOnly) {
+  showArchivedOnly = false;
   frozenSubFilter = 'all';
   if (typeof closeAnalyticsModal === 'function') closeAnalyticsModal();
   if (typeof closeAccountChartModal === 'function') closeAccountChartModal();
 }
 updateFrozenBadgeUI();
+updateArchivedBadgeUI();
 syncFloatingBottomNav();
 savePmViewState();
 renderAccounts();
@@ -9530,6 +9602,179 @@ if (showFrozenOnly) {
     if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 }
+}
+function updateArchivedBadgeUI() {
+const cnt = archivedAccounts.length;
+const pill = document.getElementById('archivedCountPill');
+const btn = document.getElementById('archivedListBtn');
+if (pill) {
+pill.textContent = toFaDigits(cnt);
+pill.style.background = showArchivedOnly ? 'rgba(255,255,255,0.22)' : '';
+pill.style.color = showArchivedOnly ? 'var(--primary-ink)' : '';
+}
+if (btn) {
+btn.classList.toggle('active', showArchivedOnly);
+btn.style.background = showArchivedOnly ? 'var(--good)' : (cnt > 0 ? 'var(--good-soft)' : 'var(--surface)');
+btn.style.color = showArchivedOnly ? '#ffffff' : (cnt > 0 ? 'var(--good)' : 'var(--ink-secondary)');
+btn.style.borderColor = showArchivedOnly ? 'var(--good)' : (cnt > 0 ? 'var(--good-ring)' : 'var(--border)');
+}
+}
+function toggleArchivedAccountsView(forceState) {
+showArchivedOnly = typeof forceState === 'boolean' ? forceState : !showArchivedOnly;
+if (showArchivedOnly) {
+  showFrozenOnly = false;
+  if (typeof closeAnalyticsModal === 'function') closeAnalyticsModal();
+  if (typeof closeAccountChartModal === 'function') closeAccountChartModal();
+}
+updateArchivedBadgeUI();
+updateFrozenBadgeUI();
+syncFloatingBottomNav();
+savePmViewState();
+renderAccounts();
+if (showArchivedOnly) {
+  requestAnimationFrame(() => {
+    const target = document.getElementById('accountsContainer');
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+}
+function moveFrozenToArchive(accId) {
+const idx = frozenAccounts.findIndex(a => String(a.id) === String(accId));
+if (idx === -1) return;
+captureUndoSnapshot();
+const item = { ...frozenAccounts[idx] };
+const g = computeGaugeMetrics(item);
+const baseBal = parseAccountSize(item.size);
+delete item.frozenAt;
+delete item.frozenDateKey;
+delete item.frozenReason;
+frozenAccounts.splice(idx, 1);
+archivedAccounts.unshift({
+  ...item,
+  archivedDateKey: getTodayKey(),
+  archivedAt: new Date().toISOString(),
+  archivedReason: 'passed',
+  finalBalance: g.liveBalance,
+  finalProfitDollar: roundClean(g.liveBalance - baseBal, 2),
+  finalProfitPct: baseBal > 0 ? roundClean(((g.liveBalance - baseBal) / baseBal) * 100, 2) : 0,
+  tradedDays: g.cum.tradedDays
+});
+saveAllData();
+renderAccounts();
+updateSummary();
+if (analyticsTab === 'frozen') renderAnalyticsFrozen();
+showToast(`حساب «${item.name}» از فریز به «بایگانی چالش‌های پاس‌شده» منتقل شد.`, true);
+}
+function restoreArchivedAccount(accId) {
+const idx = archivedAccounts.findIndex(a => String(a.id) === String(accId));
+if (idx === -1) return;
+captureUndoSnapshot();
+const item = { ...archivedAccounts[idx] };
+delete item.archivedAt;
+delete item.archivedDateKey;
+delete item.archivedReason;
+delete item.finalBalance;
+delete item.finalProfitDollar;
+delete item.finalProfitPct;
+delete item.tradedDays;
+archivedAccounts.splice(idx, 1);
+accounts.unshift(normalizeAccount(item));
+saveAllData();
+renderAccounts();
+updateSummary();
+showToast(`حساب «${item.name}» از بایگانی به حساب‌های فعال بازگردانده شد.`, true);
+}
+function deleteArchivedAccount(accId) {
+const idx = archivedAccounts.findIndex(a => String(a.id) === String(accId));
+if (idx === -1) return;
+const nm = archivedAccounts[idx].name;
+captureUndoSnapshot();
+archivedAccounts.splice(idx, 1);
+saveAllData();
+renderAccounts();
+updateSummary();
+showToast(`حساب بایگانی‌شده «${nm}» حذف شد.`, true);
+}
+function renderArchivedGridView(container) {
+const q = normalizeDigits(searchQuery).trim().toLowerCase();
+const sorted = archivedAccounts
+.filter(acc => {
+if (currentFirmFilter !== 'all' && (acc.firm || 'پراپکو') !== currentFirmFilter) return false;
+if (q) {
+const hay = normalizeDigits(`${acc.name} ${acc.phase || ''} ${acc.size || ''} ${acc.firm || ''}`).toLowerCase();
+if (!hay.includes(q)) return false;
+}
+return true;
+})
+.slice()
+.sort((a, b) => String(b.archivedAt || b.archivedDateKey || '').localeCompare(String(a.archivedAt || a.archivedDateKey || '')));
+document.getElementById('visibleAccountsCount').textContent = sorted.length;
+const headerBar = `
+<div class="mb-3 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2" style="background: var(--good-soft); border: 1.5px solid var(--good-ring);">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-8 h-8 rounded-xl badge-good grid place-items-center shrink-0">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="m9.5 14 2 2 3.5-3.5"/></svg>
+</span>
+<div class="min-w-0">
+<div class="text-xs font-extrabold text-ink flex items-center gap-2 flex-wrap">
+<span>بایگانی چالش‌های پاس‌شده</span>
+<span class="badge-good text-[10.5px] font-extrabold px-2 py-0.5 rounded-full ltr-num">${toFaDigits(archivedAccounts.length)} حساب</span>
+</div>
+<div class="text-[10.5px] font-bold text-muted-c">جدا از فریزها (فریزها مخصوص انتظار برداشت سود هستند)</div>
+</div>
+</div>
+<button type="button" onclick="toggleArchivedAccountsView(false)" class="h-7 px-2.5 rounded-lg text-[11px] font-extrabold cursor-pointer"
+style="background: var(--surface); color: var(--ink); border: 1px solid var(--border);">
+بازگشت به فعال‌ها
+</button>
+</div>`;
+if (sorted.length === 0) {
+container.className = '';
+container.innerHTML = headerBar + `
+<div class="rounded-2xl p-10 text-center" style="background: var(--surface); border: 1.5px dashed var(--border-strong);">
+<p class="text-sm font-extrabold text-ink mb-1">هنوز چالش پاس‌شده‌ای در بایگانی نیست</p>
+<p class="text-xs text-muted-c mb-4">با زدن دکمه «پاس شد (بایگانی)» روی کارت هر چالش، یا «انتقال به بایگانی» از داخل فریزها، اینجا ذخیره می‌شود.</p>
+<button type="button" onclick="toggleArchivedAccountsView(false)" class="btn-primary">نمایش حساب‌های فعال</button>
+</div>`;
+return;
+}
+const cardsHTML = sorted.map(acc => {
+const baseBal = parseAccountSize(acc.size);
+const finalBal = isFinite(Number(acc.finalBalance)) ? Number(acc.finalBalance) : baseBal;
+const pD = isFinite(Number(acc.finalProfitDollar)) ? Number(acc.finalProfitDollar) : roundClean(finalBal - baseBal, 2);
+const pP = isFinite(Number(acc.finalProfitPct)) ? Number(acc.finalProfitPct) : (baseBal > 0 ? roundClean((pD / baseBal) * 100, 2) : 0);
+const dateTxt = acc.archivedDateKey ? formatPersianDate(acc.archivedDateKey, false) : 'ثبت نشده';
+return `
+<article class="account-card is-compact type-challenge">
+<div class="p-3 space-y-2.5">
+<div class="flex items-start justify-between gap-2">
+<div class="min-w-0">
+<div class="flex items-center gap-1.5 flex-wrap">
+<h3 class="font-extrabold text-sm text-ink truncate">${escapeHTML(acc.name)}</h3>
+<span class="badge-good text-[10px] font-extrabold px-2 py-0.5 rounded-full">پاس‌شده</span>
+</div>
+<div class="text-[11px] font-bold text-muted-c mt-0.5">${escapeHTML(acc.firm || 'سایر')} · ${escapeHTML(acc.phase || 'چالش')} · ${dateTxt}</div>
+</div>
+<span class="text-xs font-extrabold ltr-num text-ink shrink-0">${formatBalance(baseBal)}</span>
+</div>
+<div class="grid grid-cols-3 gap-1.5 text-center rounded-xl p-2" style="background: var(--surface-subtle); border: 1px solid var(--border);">
+<div><span class="block text-[9.5px] font-bold text-muted-c">بالانس نهایی</span><b class="ltr-num text-xs text-ink">${formatBalance(finalBal)}</b></div>
+<div><span class="block text-[9.5px] font-bold text-muted-c">سود نهایی</span><b class="ltr-num text-xs ${getNetColorClass(pD)}">${formatDollar(pD)}</b></div>
+<div><span class="block text-[9.5px] font-bold text-muted-c">درصد / روز</span><b class="ltr-num text-xs ${getNetColorClass(pP)}">${formatPercent(pP)} · ${toFaDigits(acc.tradedDays || 0)}ر</b></div>
+</div>
+<div class="flex items-center gap-1.5">
+<button type="button" onclick="restoreArchivedAccount(${acc.id})"
+class="flex-1 h-8 px-2 rounded-xl badge-sky text-[11px] font-extrabold cursor-pointer"
+style="border: 1px solid rgba(2, 132, 199, 0.35);">بازگردانی به فعال</button>
+<button type="button" onclick="deleteArchivedAccount(${acc.id})"
+class="h-8 px-3 rounded-xl badge-bad text-[11px] font-extrabold cursor-pointer"
+style="border: 1px solid var(--bad-ring);">حذف دائم</button>
+</div>
+</div>
+</article>`;
+}).join('');
+container.className = '';
+container.innerHTML = headerBar + `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">${cardsHTML}</div>`;
 }
 function setFrozenSubFilter(mode) {
 frozenSubFilter = mode === 'payout' ? 'payout' : 'all';
@@ -9758,7 +10003,11 @@ ${(isReal && !isPayoutFrozen) ? `<button type="button" onclick="openRecordPayout
 class="flex-1 h-8 px-2 rounded-xl badge-good text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer hover:opacity-90 transition-opacity whitespace-nowrap"
 style="border: 1px solid var(--good-ring);">
 <span>برداشت سود</span>
-</button>` : ''}
+</button>` : (!isReal ? `<button type="button" onclick="moveFrozenToArchive(${acc.id})"
+class="flex-1 h-8 px-2 rounded-xl badge-good text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer hover:opacity-90 transition-opacity whitespace-nowrap"
+style="border: 1px solid var(--good-ring);">
+<span>انتقال به بایگانی</span>
+</button>` : '')}
 <button type="button" onclick="unfreezeAccount(${acc.id})"
 class="flex-1 h-8 px-2 rounded-xl badge-sky text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer hover:opacity-90 transition-opacity whitespace-nowrap"
 style="border: 1px solid rgba(2, 132, 199, 0.35);">
@@ -9886,7 +10135,7 @@ function savePmViewState() {
   if (_restoringPmView) return;
   try {
     const anOpen = !document.getElementById('analyticsModal')?.classList.contains('hidden');
-    const view = anOpen ? 'analytics' : (showFrozenOnly ? 'frozen' : 'dashboard');
+    const view = anOpen ? 'analytics' : (showArchivedOnly ? 'archived' : (showFrozenOnly ? 'frozen' : 'dashboard'));
     localStorage.setItem(PM_VIEW_KEY, JSON.stringify({
       view,
       analyticsMainTab: typeof analyticsMainTab === 'string' ? analyticsMainTab : 'analytics',
@@ -9906,6 +10155,11 @@ function restorePmViewState() {
       if (saved.view === 'analytics') {
         openAnalyticsModal(saved.analyticsTab || 'payouts');
         if (saved.analyticsMainTab === 'cashflow') setAnalyticsMainTab('cashflow');
+      } else if (saved.view === 'archived') {
+        showArchivedOnly = true;
+        updateArchivedBadgeUI();
+        syncFloatingBottomNav();
+        renderAccounts();
       } else if (saved.view === 'frozen') {
         showFrozenOnly = true;
         updateFrozenBadgeUI();
