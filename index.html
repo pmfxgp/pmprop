@@ -9821,20 +9821,20 @@ const headerBar = `
 <div class="text-[10.5px] font-bold text-muted-c">در انتظار برداشت: ${toFaDigits(normalFrozenCnt)} · برداشت شده: ${toFaDigits(payoutFrozenCnt)} · کل: ${toFaDigits(totalFrozen)}</div>
 </div>
 </div>
-<div class="flex items-center gap-1.5 shrink-0 flex-wrap">
-<button type="button" onclick="setFrozenSubFilter('pending')" class="h-7 px-2.5 rounded-lg text-[11px] font-extrabold cursor-pointer transition-all"
+<div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 w-full sm:w-auto">
+<button type="button" onclick="setFrozenSubFilter('pending')" class="h-8 sm:h-7 px-2.5 rounded-lg text-[11px] font-extrabold cursor-pointer transition-all whitespace-nowrap text-center"
 style="background: ${frozenSubFilter === 'pending' ? 'var(--warn)' : 'var(--surface)'}; color: ${frozenSubFilter === 'pending' ? '#14110A' : 'var(--warn)'}; border: 1px solid rgba(217,119,6,0.45);">
 در انتظار برداشت (${toFaDigits(normalFrozenCnt)})
 </button>
-<button type="button" onclick="setFrozenSubFilter('payout')" class="h-7 px-2.5 rounded-lg text-[11px] font-extrabold cursor-pointer transition-all"
+<button type="button" onclick="setFrozenSubFilter('payout')" class="h-8 sm:h-7 px-2.5 rounded-lg text-[11px] font-extrabold cursor-pointer transition-all whitespace-nowrap text-center"
 style="background: ${frozenSubFilter === 'payout' ? 'var(--good)' : 'var(--surface)'}; color: ${frozenSubFilter === 'payout' ? '#ffffff' : 'var(--good)'}; border: 1px solid var(--good-ring);">
 برداشت شده‌ها (${toFaDigits(payoutFrozenCnt)})
 </button>
-<button type="button" onclick="setFrozenSubFilter('all')" class="h-7 px-2.5 rounded-lg text-[11px] font-extrabold cursor-pointer transition-all"
+<button type="button" onclick="setFrozenSubFilter('all')" class="h-8 sm:h-7 px-2.5 rounded-lg text-[11px] font-extrabold cursor-pointer transition-all whitespace-nowrap text-center"
 style="background: ${frozenSubFilter === 'all' ? 'var(--primary)' : 'var(--surface)'}; color: ${frozenSubFilter === 'all' ? 'var(--primary-ink)' : 'var(--ink-secondary)'}; border: 1px solid var(--border);">
 همه (${toFaDigits(totalFrozen)})
 </button>
-<button type="button" onclick="toggleFrozenAccountsView(false)" class="h-7 px-2.5 rounded-lg text-[11px] font-extrabold cursor-pointer"
+<button type="button" onclick="toggleFrozenAccountsView(false)" class="h-8 sm:h-7 px-2.5 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap text-center"
 style="background: var(--surface); color: var(--ink); border: 1px solid var(--border);">
 بازگشت به فعال‌ها
 </button>
